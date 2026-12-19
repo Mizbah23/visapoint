@@ -18,7 +18,6 @@ const date = ref(route.query.date ?? '');
 const guests = ref(Number(route.query.guests) || (route.params.slug ? 2 : ''));
 const name = ref('');
 const email = ref('');
-const message = ref('');
 const status = ref('');
 const reference = ref('');
 const failed = ref(false);
@@ -90,21 +89,23 @@ function cycle(direction) {
     activeSlide.value = (activeSlide.value + direction + slides.length) % slides.length;
 }
 
-async function submit() {
+async function submitBooking() {
     status.value = '';
     reference.value = '';
     failed.value = false;
     sending.value = true;
-    const base = { name: name.value, email: email.value };
     try {
-        const result = listing.value
-            ? await api('bookings', { ...base, slug: listing.value.slug, date: date.value, guests: guests.value })
-            : await api('contact', { ...base, message: message.value });
+        const result = await api('bookings', {
+            name: name.value,
+            email: email.value,
+            slug: listing.value.slug,
+            date: date.value,
+            guests: guests.value,
+        });
         status.value = result.message;
         reference.value = result.reference;
         name.value = '';
         email.value = '';
-        message.value = '';
     } catch (error) {
         failed.value = true;
         status.value = error.message;
@@ -209,7 +210,7 @@ async function submit() {
                     <h2>Overview</h2><p>{{ listing.description }}</p>
                     <p v-if="listing.price">From <strong>৳{{ listing.price.toLocaleString('en-BD') }}</strong><span v-if="listing.type === 'hotel'"> per night</span></p>
                 </div>
-                <form class="request-form" @submit.prevent="submit">
+                <form class="request-form" @submit.prevent="submitBooking">
                     <h2>{{ listing.type === 'hotel' ? 'Request a room' : listing.type === 'service' ? 'Request a consultation' : 'Request a booking' }}</h2>
                     <p>Send your preferred date and group size for manual confirmation.</p>
                     <label>Full name<input v-model="name" autocomplete="name" required maxlength="100"></label>
@@ -225,19 +226,16 @@ async function submit() {
 
     <template v-if="route.name === 'about' || route.name === 'contact'">
         <section class="page-intro"><div class="shell"><p class="eyebrow">AirVisaMate</p><h1>{{ route.name === 'about' ? 'About AirVisaMate' : 'Contact us' }}</h1></div></section>
-        <section class="shell section detail-grid">
+        <section v-if="route.name === 'about'" class="shell section detail-grid">
             <div>
-                <h2>{{ route.name === 'about' ? 'Travel in Bangladesh and beyond' : 'How can we help?' }}</h2>
-                <p>{{ route.name === 'about' ? 'Browse tours, find a place to stay, and get help with flights, visas, and pilgrimage planning.' : 'Tell us where you want to go or ask a question about a tour, stay, or travel service.' }}</p>
-                <RouterLink v-if="route.name === 'about'" class="button" to="/packages">Browse tours</RouterLink>
+                <h2>Travel in Bangladesh and beyond</h2>
+                <p>Browse tours, find a place to stay, and get help with flights, visas, and pilgrimage planning.</p>
+                <RouterLink class="button" to="/packages">Browse tours</RouterLink>
             </div>
-            <form v-if="route.name === 'contact'" class="request-form" @submit.prevent="submit">
-                <label>Full name<input v-model="name" autocomplete="name" required maxlength="100"></label>
-                <label>Email address<input v-model="email" autocomplete="email" type="email" required maxlength="254"></label>
-                <label>Message<textarea v-model="message" rows="5" required maxlength="3000"></textarea></label>
-                <button class="button" :disabled="sending" type="submit">Send message</button>
-                <p v-if="status" :class="{ error: failed }" role="status">{{ status }} <span v-if="reference">Reference {{ reference }}</span></p>
-            </form>
+        </section>
+        <section v-else class="shell section" aria-labelledby="contact-details">
+            <h2 id="contact-details">Contact details</h2>
+            <p>Contact details will be available here soon.</p>
         </section>
     </template>
 
