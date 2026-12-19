@@ -82,7 +82,8 @@ jobs:
           cd "$HOME/airvisamate"
           test -f .env || { echo "Create the production .env in ~/airvisamate first" >&2; exit 1; }
 
-          if [[ -x /opt/cpanel/ea-php84/root/usr/bin/php ]]; then
+          if ! php -r 'exit(version_compare(PHP_VERSION, "8.4.1", ">=") ? 0 : 1);' &&
+             [[ -x /opt/cpanel/ea-php84/root/usr/bin/php ]]; then
             export PATH="/opt/cpanel/ea-php84/root/usr/bin:$PATH"
           fi
           php -r 'exit(version_compare(PHP_VERSION, "8.4.1", ">=") && extension_loaded("pdo_mysql") ? 0 : 1);' ||
