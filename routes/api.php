@@ -1,0 +1,15 @@
+<?php
+
+use App\Http\Controllers\CatalogController;
+use App\Http\Controllers\InquiryController;
+use Illuminate\Support\Facades\Route;
+
+Route::prefix('v1')->group(function (): void {
+    Route::get('catalog', [CatalogController::class, 'index']);
+    Route::get('catalog/{slug}', [CatalogController::class, 'show']);
+    Route::middleware('throttle:10,1')->group(function (): void {
+        Route::post('bookings', [InquiryController::class, 'booking']);
+        Route::post('contact', [InquiryController::class, 'contact']);
+        Route::post('newsletter', [InquiryController::class, 'subscribe']);
+    });
+});
