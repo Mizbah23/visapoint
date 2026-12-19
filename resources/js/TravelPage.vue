@@ -31,7 +31,13 @@ const categories = [
 ];
 const slides = [
     { image: 'hero', label: 'BANGLADESH & BEYOND', title: 'Go somewhere worth remembering.', copy: 'Find your next tour, a place to stay, or help planning the trip.', position: 'center 54%' },
-    { image: 'islands', label: 'ISLAND GETAWAYS', title: 'Make time for the Maldives.', copy: 'Explore island stays and tour packages built around the water.', position: 'center 58%' },
+    {
+        image: 'coxs-bazar',
+        label: 'BANGLADESH COAST',
+        title: 'Discover Cox’s Bazar.',
+        copy: 'Explore beachside stays and coastal tours along the Bay of Bengal.',
+        position: 'center 48%',
+    },
     { image: 'umrah', label: 'HAJJ & UMRAH', title: 'Plan your pilgrimage.', copy: 'Explore guided journeys and arrange accommodation and transfers.', position: 'center 54%' },
 ];
 const serviceIcons = [FileCheck, Plane, Compass, BedDouble];
