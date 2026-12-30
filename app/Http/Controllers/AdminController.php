@@ -179,7 +179,7 @@ class AdminController extends Controller
 
     public function companyForm(): View
     {
-        return view('admin.company', ['company' => DB::table('company_settings')->select('address', 'phones', 'email', 'logo_mime')->find(1)]);
+        return view('admin.company', ['company' => DB::table('company_settings')->select('address', 'phones', 'email', 'logo_mime', 'facebook_url', 'whatsapp_number')->find(1)]);
     }
 
     public function saveCompany(Request $request): RedirectResponse
@@ -187,6 +187,8 @@ class AdminController extends Controller
         $fields = $request->validate([
             'address' => ['nullable', 'string', 'max:1000'],
             'email' => ['nullable', 'email', 'max:254'],
+            'facebook_url' => ['nullable', 'url:https', 'max:500', 'regex:~^https://(?:(?:www|m|web)\.)?(?:facebook\.com|fb\.com|fb\.me)/\S+$~iD'],
+            'whatsapp_number' => ['nullable', 'string', 'max:40', 'regex:/^\+?[1-9](?:[ ().-]*[0-9]){6,14}$/D'],
             'phones' => ['nullable', 'string', 'max:500'],
             'logo' => ['nullable', 'image', 'mimes:png,jpg,jpeg,webp', 'max:1024', 'dimensions:max_width=2400,max_height=2400'],
             'remove_logo' => ['sometimes', 'boolean'],
@@ -198,7 +200,13 @@ class AdminController extends Controller
             }
         }
 
-        $company = ['address' => $fields['address'] ?? null, 'email' => $fields['email'] ?? null, 'phones' => json_encode($phones, JSON_THROW_ON_ERROR)];
+        $company = [
+            'address' => $fields['address'] ?? null,
+            'email' => $fields['email'] ?? null,
+            'phones' => json_encode($phones, JSON_THROW_ON_ERROR),
+            'facebook_url' => $fields['facebook_url'] ?? null,
+            'whatsapp_number' => $fields['whatsapp_number'] ?? null,
+        ];
         if ($request->hasFile('logo')) {
             $logo = $request->file('logo');
             $company['logo_data'] = base64_encode($logo->get());

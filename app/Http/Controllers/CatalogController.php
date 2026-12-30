@@ -76,12 +76,17 @@ class CatalogController extends Controller
 
     public function company(): JsonResponse
     {
-        $company = DB::table('company_settings')->select('address', 'phones', 'email', 'logo_mime')->find(1);
+        $company = DB::table('company_settings')->select('address', 'phones', 'email', 'logo_mime', 'facebook_url', 'whatsapp_number')->find(1);
 
         return response()->json(['data' => [
             'address' => $company->address,
             'phones' => json_decode($company->phones, true, flags: JSON_THROW_ON_ERROR),
             'email' => $company->email,
+            'facebook_url' => $company->facebook_url,
+            'whatsapp_number' => $company->whatsapp_number,
+            'whatsapp_url' => $company->whatsapp_number
+                ? 'https://wa.me/'.preg_replace('/\D/', '', $company->whatsapp_number)
+                : null,
             'logo' => $company->logo_mime ? route('company.logo', absolute: false) : null,
         ]]);
     }

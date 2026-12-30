@@ -3,6 +3,7 @@ import { onMounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { Compass, Menu, X, MoveUpRight, Send } from 'lucide-vue-next';
 import { api } from './api';
+import SocialContacts from './SocialContacts.vue';
 
 const route = useRoute();
 const menuOpen = ref(false);
@@ -64,6 +65,7 @@ async function subscribe() {
             <div>
                 <RouterLink class="brand" to="/"><img v-if="company?.logo" class="company-logo" :src="company.logo" alt="AirVisaMate"><template v-else><span class="brand-icon"><Compass :size="23" /></span> AirVisaMate<span class="brand-dot">.</span></template></RouterLink>
                 <p>Tours, stays, and travel support in Bangladesh and beyond.</p>
+                <SocialContacts :company="company" />
             </div>
             <div class="footer-links">
                 <h2>Explore</h2>
