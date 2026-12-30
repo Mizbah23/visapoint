@@ -11,3 +11,8 @@ export async function api(path, payload, signal) {
     }
     return result;
 }
+
+export function listingImage(image) {
+    if (image.startsWith('listing-photos/')) return '/api/v1/' + image;
+    return image.startsWith('https://') ? image : '/images/' + image + '.jpg';
+}

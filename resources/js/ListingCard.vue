@@ -1,12 +1,14 @@
 <script setup>
 import { CalendarDays, MapPin, MoveUpRight } from 'lucide-vue-next';
+import { listingImage } from './api';
+
 defineProps({ item: { type: Object, required: true } });
 </script>
 
 <template>
     <RouterLink class="listing-card" :to="{ name: item.type === 'hotel' ? 'hotel' : 'service', params: { slug: item.slug }, query: { date: $route.query.date, guests: $route.query.guests } }">
         <div class="card-image">
-            <img :src="'/images/' + item.image + '.jpg'" alt="" loading="lazy" width="440" height="265">
+            <img :src="listingImage(item.image)" alt="" loading="lazy" width="440" height="265">
             <span v-if="item.type === 'tour'" class="duration"><CalendarDays :size="14" /> {{ item.duration }}</span>
         </div>
         <div class="card-copy">

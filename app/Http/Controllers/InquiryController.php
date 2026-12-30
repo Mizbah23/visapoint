@@ -13,7 +13,7 @@ class InquiryController extends Controller
     public function booking(Request $request): JsonResponse
     {
         $entry = $request->validate([
-            'slug' => ['required', Rule::in(array_column(config('travel.items'), 0))],
+            'slug' => ['required', Rule::exists('travel_listings', 'slug')],
             'name' => ['required', 'string', 'max:100'],
             'email' => ['required', 'email', 'max:254'],
             'date' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
