@@ -1,11 +1,21 @@
 <script setup>
-import { ref, watch } from 'vue';
+import { onMounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { Compass, Menu, X, MoveUpRight, Send } from 'lucide-vue-next';
 import { api } from './api';
 
 const route = useRoute();
 const menuOpen = ref(false);
+const company = ref(null);
+const companyFailed = ref(false);
+
+onMounted(async () => {
+    try {
+        company.value = (await api('company')).data;
+    } catch {
+        companyFailed.value = true;
+    }
+});
 const email = ref('');
 const status = ref('');
 const failed = ref(false);
@@ -33,7 +43,7 @@ async function subscribe() {
     <a class="skip" href="#main-content">Skip to content</a>
     <header class="header">
         <div class="shell header-inner">
-            <RouterLink class="brand" to="/"><span class="brand-icon"><Compass :size="23" /></span> AirVisaMate<span class="brand-dot">.</span></RouterLink>
+            <RouterLink class="brand" to="/"><img v-if="company?.logo" class="company-logo" :src="company.logo" alt="AirVisaMate"><template v-else><span class="brand-icon"><Compass :size="23" /></span> AirVisaMate<span class="brand-dot">.</span></template></RouterLink>
             <button class="menu-toggle" type="button" :aria-expanded="menuOpen" aria-controls="primary-nav" :aria-label="menuOpen ? 'Close menu' : 'Open menu'" @click="menuOpen = !menuOpen">
                 <X v-if="menuOpen" /><Menu v-else />
             </button>
@@ -48,11 +58,11 @@ async function subscribe() {
             <RouterLink class="button header-cta" to="/packages">Plan a trip <MoveUpRight :size="15" /></RouterLink>
         </div>
     </header>
-    <main id="main-content"><RouterView :key="route.path" /></main>
+    <main id="main-content"><RouterView :key="route.path" :company="company" :company-failed="companyFailed" /></main>
     <footer class="footer">
         <div class="shell footer-grid">
             <div>
-                <RouterLink class="brand" to="/"><span class="brand-icon"><Compass :size="23" /></span> AirVisaMate<span class="brand-dot">.</span></RouterLink>
+                <RouterLink class="brand" to="/"><img v-if="company?.logo" class="company-logo" :src="company.logo" alt="AirVisaMate"><template v-else><span class="brand-icon"><Compass :size="23" /></span> AirVisaMate<span class="brand-dot">.</span></template></RouterLink>
                 <p>Tours, stays, and travel support in Bangladesh and beyond.</p>
             </div>
             <div class="footer-links">

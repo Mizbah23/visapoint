@@ -1,11 +1,27 @@
 <script setup>
-import { computed, ref, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { ArrowLeft, ArrowRight, BedDouble, CalendarDays, Compass, FileCheck, Headset, MapPin, MoveUpRight, Plane, Search, ShieldCheck, Users } from 'lucide-vue-next';
-import { api } from './api';
+import { api, listingImage } from './api';
 import ListingCard from './ListingCard.vue';
 
+defineProps({
+    company: { type: Object, default: null },
+    companyFailed: Boolean,
+});
+
 const route = useRoute();
+const destinations = ref([]);
+
+onMounted(async () => {
+    if (route.name !== 'home') return;
+
+    try {
+        destinations.value = (await api('destinations')).data;
+    } catch {
+        // The tour catalog remains available when destination suggestions fail.
+    }
+});
 const router = useRouter();
 const entries = ref([]);
 const listing = ref(null);
@@ -138,18 +154,30 @@ async function submitBooking() {
         </section>
         <div class="shell search-wrap">
             <form class="search-panel" role="search" aria-label="Find trips" @submit.prevent="search">
-                <label><MapPin /><span>Destination<input v-model="destination" maxlength="120" placeholder="Enter a destination"></span></label>
+                <label><MapPin /><span>Destination<input v-model="destination" maxlength="120" placeholder="Enter a destination" list="destination-options"></span></label>
                 <label><CalendarDays /><span>Travel date<input v-model="date" type="date" :min="today"></span></label>
                 <label><Users /><span>Travelers<input v-model.number="guests" type="number" min="1" max="30" placeholder="e.g. 2"></span></label>
                 <button class="button" type="submit"><Search :size="18" /> Find trips</button>
             </form>
         </div>
+        <datalist id="destination-options">
+            <option v-for="place in destinations" :key="place.id" :value="place.name" />
+        </datalist>
         <ul class="shell travel-stats" aria-label="AirVisaMate at a glance">
             <li><Users aria-hidden="true" /><span><strong>10,000+</strong> Happy Travelers</span></li>
             <li><CalendarDays aria-hidden="true" /><span><strong>500+</strong> Tour Packages</span></li>
             <li><Headset aria-hidden="true" /><span><strong>24/7</strong> Customer Support</span></li>
             <li><ShieldCheck aria-hidden="true" /><span><strong>100%</strong> Trusted Service</span></li>
         </ul>
+        <section v-if="destinations.length" class="shell section" aria-labelledby="destinations-heading">
+            <div class="section-heading"><h2 id="destinations-heading">Explore destinations</h2></div>
+            <div class="service-grid">
+                <RouterLink v-for="place in destinations" :key="place.id" class="service-card" :to="{ name: 'packages', query: { q: place.name } }">
+                    <h3>{{ place.name }}</h3>
+                    <p v-if="place.description">{{ place.description }}</p>
+                </RouterLink>
+            </div>
+        </section>
         <section id="services" class="shell section">
             <div class="section-heading"><div><p class="eyebrow">TRAVEL SERVICES</p><h2>Help with the details.</h2></div></div>
             <p v-if="loadError" class="error" role="alert">{{ loadError }}</p>
@@ -212,7 +240,7 @@ async function submitBooking() {
             <section class="page-intro"><div class="shell"><p class="eyebrow">{{ listing.location }}</p><h1>{{ listing.name }}</h1><p>{{ listing.duration }}</p></div></section>
             <section class="shell section detail-grid">
                 <div class="detail-copy">
-                    <img :src="'/images/' + listing.image + '.jpg'" alt="" width="720" height="420">
+                    <img :src="listingImage(listing.image)" alt="" width="720" height="420">
                     <h2>Overview</h2><p>{{ listing.description }}</p>
                     <p v-if="listing.price">From <strong>৳{{ listing.price.toLocaleString('en-BD') }}</strong><span v-if="listing.type === 'hotel'"> per night</span></p>
                 </div>
@@ -241,7 +269,16 @@ async function submitBooking() {
         </section>
         <section v-else class="shell section" aria-labelledby="contact-details">
             <h2 id="contact-details">Contact details</h2>
-            <p>Contact details will be available here soon.</p>
+            <address v-if="company?.address || company?.phones.length || company?.email" class="company-contact">
+                <p v-if="company.address">{{ company.address }}</p>
+                <ul v-if="company.phones.length">
+                    <li v-for="phone in company.phones" :key="phone"><a :href="'tel:' + phone.replace(/[^+\d]/g, '')">{{ phone }}</a></li>
+                </ul>
+                <a v-if="company.email" :href="'mailto:' + company.email">{{ company.email }}</a>
+            </address>
+            <p v-else-if="companyFailed" role="alert">Contact details are temporarily unavailable.</p>
+            <p v-else-if="company">Contact details will be available here soon.</p>
+            <p v-else role="status">Loading contact details…</p>
         </section>
     </template>
 
