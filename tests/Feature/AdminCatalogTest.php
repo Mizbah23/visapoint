@@ -98,21 +98,36 @@ class AdminCatalogTest extends TestCase
             'address' => "Street 1\nDhaka",
             'phones' => "+880 123 456\n+880 234 567",
             'email' => 'contact@example.com',
+            'facebook_url' => 'https://www.facebook.com/airvisamate',
+            'whatsapp_number' => '+880 1712-345678',
             'logo' => UploadedFile::fake()->createWithContent('logo.png', $png),
         ])->assertRedirect('/admin/company')->assertSessionHasNoErrors();
 
         $this->get('/admin/company')->assertOk()
             ->assertSee('Public contact information')
             ->assertSee('Company logo preview')
+            ->assertSee('https://www.facebook.com/airvisamate')
+            ->assertSee('+880 1712-345678')
             ->assertSee('aria-current="page"', false);
 
         $this->getJson('/api/v1/company')->assertOk()
             ->assertJsonPath('data.address', "Street 1\nDhaka")
             ->assertJsonPath('data.phones', ['+880 123 456', '+880 234 567'])
-            ->assertJsonPath('data.logo', '/api/v1/company/logo');
+            ->assertJsonPath('data.logo', '/api/v1/company/logo')
+            ->assertJsonPath('data.facebook_url', 'https://www.facebook.com/airvisamate')
+            ->assertJsonPath('data.whatsapp_number', '+880 1712-345678')
+            ->assertJsonPath('data.whatsapp_url', 'https://wa.me/8801712345678');
         $this->get('/api/v1/company/logo')->assertOk()->assertHeader('Content-Type', 'image/png');
+
+        $this->put('/admin/company', [
+            'facebook_url' => 'https://facebook.com.example.org/airvisamate',
+            'whatsapp_number' => '01712345678',
+        ])->assertSessionHasErrors(['facebook_url', 'whatsapp_number']);
 
         $this->put('/admin/company', ['remove_logo' => '1'])->assertRedirect('/admin/company');
         $this->get('/api/v1/company/logo')->assertNotFound();
+        $this->getJson('/api/v1/company')
+            ->assertJsonPath('data.facebook_url', null)
+            ->assertJsonPath('data.whatsapp_url', null);
     }
 }

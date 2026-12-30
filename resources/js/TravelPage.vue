@@ -3,6 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { ArrowLeft, ArrowRight, BedDouble, CalendarDays, Compass, FileCheck, Headset, MapPin, MoveUpRight, Plane, Search, ShieldCheck, Users } from 'lucide-vue-next';
 import { api, listingImage } from './api';
+import SocialContacts from './SocialContacts.vue';
 import ListingCard from './ListingCard.vue';
 
 defineProps({
@@ -269,12 +270,13 @@ async function submitBooking() {
         </section>
         <section v-else class="shell section" aria-labelledby="contact-details">
             <h2 id="contact-details">Contact details</h2>
-            <address v-if="company?.address || company?.phones.length || company?.email" class="company-contact">
+            <address v-if="company?.address || company?.phones.length || company?.email || company?.facebook_url || company?.whatsapp_url" class="company-contact">
                 <p v-if="company.address">{{ company.address }}</p>
                 <ul v-if="company.phones.length">
                     <li v-for="phone in company.phones" :key="phone"><a :href="'tel:' + phone.replace(/[^+\d]/g, '')">{{ phone }}</a></li>
                 </ul>
                 <a v-if="company.email" :href="'mailto:' + company.email">{{ company.email }}</a>
+                <SocialContacts :company="company" />
             </address>
             <p v-else-if="companyFailed" role="alert">Contact details are temporarily unavailable.</p>
             <p v-else-if="company">Contact details will be available here soon.</p>

@@ -7,7 +7,7 @@
 
         <section class="request-form listing-editor-details" aria-labelledby="company-contact-title">
             <h2 id="company-contact-title">Public contact information</h2>
-            <p class="admin-field-help">These details appear on the Contact page.</p>
+            <p class="admin-field-help">Facebook and WhatsApp also appear in the public footer.</p>
             <label>Email address
                 <input name="email" type="email" maxlength="254" autocomplete="email" value="{{ old('email', $company->email) }}">
             </label>
@@ -18,6 +18,13 @@
                 <textarea name="phones" rows="4" maxlength="500" aria-describedby="company-phone-help">{{ old('phones', implode("\n", json_decode($company->phones, true))) }}</textarea>
             </label>
             <p class="admin-field-help" id="company-phone-help">Enter one phone number per line.</p>
+            <label>Facebook page URL
+                <input name="facebook_url" type="url" maxlength="500" placeholder="https://www.facebook.com/your-page" value="{{ old('facebook_url', $company->facebook_url) }}">
+            </label>
+            <label>WhatsApp number
+                <input name="whatsapp_number" type="tel" maxlength="40" placeholder="e.g. +880 1712 345678" value="{{ old('whatsapp_number', $company->whatsapp_number) }}" aria-describedby="company-whatsapp-help">
+            </label>
+            <p class="admin-field-help" id="company-whatsapp-help">Include the country code and drop the leading zero from the local number.</p>
         </section>
 
         <section class="request-form listing-editor-media" aria-labelledby="company-logo-title">
