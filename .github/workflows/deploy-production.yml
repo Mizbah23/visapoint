@@ -35,69 +35,52 @@ jobs:
             app artisan bootstrap composer.json composer.lock config \
             database/migrations public resources routes storage
 
-      - name: Deploy over SFTP and run Laravel migrations
+      - name: Upload signed release to cPanel over FTPS
         env:
-          DEPLOY_HOST: ${{ vars.CPANEL_SSH_HOST }}
-          DEPLOY_USER: ${{ vars.CPANEL_SSH_USER }}
-          DEPLOY_PORT: ${{ vars.CPANEL_SSH_PORT || '22' }}
-          DEPLOY_KEY: ${{ secrets.CPANEL_SSH_PRIVATE_KEY }}
-          DEPLOY_KNOWN_HOSTS: ${{ secrets.CPANEL_SSH_KNOWN_HOSTS }}
+          FTP_HOST: ${{ vars.CPANEL_FTPS_HOST }}
+          FTP_USER: ${{ vars.CPANEL_FTPS_USER }}
+          FTP_PASSWORD: ${{ secrets.CPANEL_FTPS_PASSWORD }}
+          SIGNING_KEY: ${{ secrets.CPANEL_RELEASE_SIGNING_KEY }}
         shell: bash
         run: |
           set -euo pipefail
-          : "${DEPLOY_HOST:?Set CPANEL_SSH_HOST in the production environment}"
-          : "${DEPLOY_USER:?Set CPANEL_SSH_USER in the production environment}"
-          : "${DEPLOY_KEY:?Set CPANEL_SSH_PRIVATE_KEY in the production environment}"
-          : "${DEPLOY_KNOWN_HOSTS:?Set CPANEL_SSH_KNOWN_HOSTS in the production environment}"
+          : "${FTP_HOST:?Set CPANEL_FTPS_HOST in the production environment}"
+          : "${FTP_USER:?Set CPANEL_FTPS_USER in the production environment}"
+          : "${FTP_PASSWORD:?Set CPANEL_FTPS_PASSWORD in the production environment}"
+          : "${SIGNING_KEY:?Set CPANEL_RELEASE_SIGNING_KEY in the production environment}"
 
           umask 077
-          printf '%s\n' "$DEPLOY_KEY" > "$RUNNER_TEMP/deploy_key"
-          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$RUNNER_TEMP/deploy_known_hosts"
-          ssh_options=(
-            -i "$RUNNER_TEMP/deploy_key"
-            -o "UserKnownHostsFile=$RUNNER_TEMP/deploy_known_hosts"
-            -o StrictHostKeyChecking=yes
-            -o IdentitiesOnly=yes
-            -o BatchMode=yes
-            -o "Port=$DEPLOY_PORT"
-          )
-          target="$DEPLOY_USER@$DEPLOY_HOST"
-          staging_dir="$(ssh "${ssh_options[@]}" "$target" 'mktemp -d "$HOME/.airvisamate-deploy.XXXXXXXX"')"
-          if [[ ! "$staging_dir" =~ ^/[a-zA-Z0-9_./-]+/\.airvisamate-deploy\.[a-zA-Z0-9]{8}$ ]]; then
-            echo "Unexpected staging directory returned by cPanel" >&2
-            exit 1
-          fi
-          cleanup() {
-            ssh "${ssh_options[@]}" "$target" \
-              "rm -f -- '$staging_dir/release.tar.gz' && rmdir -- '$staging_dir'" || true
-          }
-          trap cleanup EXIT
+          cd "$RUNNER_TEMP"
+          release="$GITHUB_RUN_NUMBER-$GITHUB_RUN_ATTEMPT"
+          digest="$(sha256sum airvisamate.tar.gz | cut -d ' ' -f 1)"
+          printf '%s %s %s\n' "$release" "$digest" "$GITHUB_SHA" > release.ready
+          printf '%s\n' "$SIGNING_KEY" > release-key.pem
+          openssl pkeyutl -sign -rawin -inkey release-key.pem -in release.ready -out release.sig
+          unlink release-key.pem
 
-          sftp "${ssh_options[@]}" -b - "$target" <<SFTP
-          put "$RUNNER_TEMP/airvisamate.tar.gz" "$staging_dir/release.tar.gz"
-          SFTP
+          ftp_root="ftp://$FTP_HOST:21"
+          ftp_options=(--proto '=ftp' --ssl-reqd --user "$FTP_USER:$FTP_PASSWORD" --connect-timeout 15)
+          curl "${ftp_options[@]}" --fail --silent --show-error --max-time 90 \
+            --upload-file airvisamate.tar.gz "$ftp_root/$release.tar.gz"
+          curl "${ftp_options[@]}" --fail --silent --show-error --max-time 30 \
+            --upload-file release.sig "$ftp_root/$release.sig"
+          curl "${ftp_options[@]}" --fail --silent --show-error --max-time 30 \
+            --upload-file release.ready "$ftp_root/$release.pending" \
+            --quote "-RNFR $release.pending" --quote "-RNTO $release.ready"
 
-          ssh "${ssh_options[@]}" "$target" bash -s -- "$staging_dir" <<'REMOTE'
-          set -euo pipefail
-          cd "$HOME/airvisamate"
-          test -f .env || { echo "Create the production .env in ~/airvisamate first" >&2; exit 1; }
-
-          if ! php -r 'exit(version_compare(PHP_VERSION, "8.4.1", ">=") ? 0 : 1);' &&
-             [[ -x /opt/cpanel/ea-php84/root/usr/bin/php ]]; then
-            export PATH="/opt/cpanel/ea-php84/root/usr/bin:$PATH"
-          fi
-          php -r 'exit(version_compare(PHP_VERSION, "8.4.1", ">=") && extension_loaded("pdo_mysql") ? 0 : 1);' ||
-            { echo "PHP 8.4.1 or newer with pdo_mysql is required" >&2; exit 1; }
-          command -v composer >/dev/null || { echo "Composer must be on the cPanel SSH PATH" >&2; exit 1; }
-          tar -tzf "$1/release.tar.gz" >/dev/null
-
-          if [[ -f artisan && -f vendor/autoload.php ]]; then
-            php artisan down --retry=60 --no-interaction
-          fi
-          tar --no-overwrite-dir -xzf "$1/release.tar.gz"
-          composer install --no-dev --optimize-autoloader --no-interaction --prefer-dist
-          php artisan config:clear --no-interaction
-          php artisan migrate --force --no-interaction
-          php artisan optimize --no-interaction
-          php artisan up --no-interaction
-          REMOTE
+          echo "Release uploaded. Waiting for cPanel to apply it."
+          for attempt in {1..36}; do
+            receipt="$(curl "${ftp_options[@]}" --fail --silent --max-time 12 "$ftp_root/$release.status" || true)"
+            if [[ "$receipt" == "success $GITHUB_SHA" ]]; then
+              curl --fail --silent --show-error --max-time 15 https://airvisamate.com/up >/dev/null
+              echo "Production deployed $GITHUB_SHA"
+              exit 0
+            fi
+            if [[ "$receipt" == failed\ * ]]; then
+              echo "cPanel could not apply the release. Check the deployment log." >&2
+              exit 1
+            fi
+            sleep 15
+          done
+          echo "Upload succeeded, but cPanel has not confirmed deployment." >&2
+          exit 1
