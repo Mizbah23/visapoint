@@ -380,6 +380,5 @@ ul.admin-notice { padding-inline-start: 2.25rem; }
 }
 .social-contacts a:hover { background: #edf4ff; }
 .social-contacts svg { flex: none; }
-.social-contacts-number { white-space: nowrap; }
 .footer .social-contacts a { border-color: #ffffff52; color: #e5eeff; }
 .footer .social-contacts a:hover { background: #ffffff18; }
