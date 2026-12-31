@@ -73,6 +73,9 @@ jobs:
             receipt="$(curl "${ftp_options[@]}" --fail --silent --max-time 12 "$ftp_root/$release.status" || true)"
             if [[ "$receipt" == "success $GITHUB_SHA" ]]; then
               curl --fail --silent --show-error --max-time 15 https://airvisamate.com/up >/dev/null
+              curl --fail --silent --show-error --max-time 15 https://airvisamate.com/api/v1/catalog >/dev/null
+              frontend="$(node -p 'require(process.argv[1])["resources/js/app.js"].file' "$GITHUB_WORKSPACE/public/build/manifest.json")"
+              curl --fail --silent --show-error --max-time 15 "https://airvisamate.com/build/$frontend" >/dev/null
               echo "Production deployed $GITHUB_SHA"
               exit 0
             fi
