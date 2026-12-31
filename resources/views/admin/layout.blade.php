@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
     <title>@yield('title') | AirVisaMate Admin</title>
+    <link rel="icon" href="{{ route('company.logo', absolute: false) }}">
     @vite('resources/js/app.js')
 </head>
 <body class="admin-body">
