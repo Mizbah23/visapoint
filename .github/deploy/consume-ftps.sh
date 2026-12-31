@@ -70,7 +70,11 @@ command -v composer >/dev/null
 
 printf 'Deploying %s (%s)\n' "$release" "$commit"
 php artisan down --retry=60 --no-interaction
-tar --no-overwrite-dir -xzf "$work/release.tar.gz"
+# Staging stays private. The web server needs to read the deployed public files.
+(umask 022; tar --no-overwrite-dir -xzf "$work/release.tar.gz")
+find public/build public/images -type d -exec chmod 755 {} +
+find public/build public/images -type f -exec chmod 644 {} +
+chmod 644 public/.htaccess public/index.php public/robots.txt public/favicon.ico
 composer install --no-dev --optimize-autoloader --no-interaction --prefer-dist
 php artisan config:clear --no-interaction
 php artisan migrate --force --no-interaction
